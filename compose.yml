@@ -1,11 +1,27 @@
-# Executor service + hermes dependency. Merged in when COMPOSE_FILE includes
-# this file (enable_executor: true). Omitted for hermes-only deploys.
 services:
+  hermes:
+    image: nousresearch/hermes-agent:latest
+    command: gateway run
+    restart: unless-stopped
+    environment:
+      HERMES_UID: ${EXECUTOR_UID:?set EXECUTOR_UID in .env}
+      HERMES_GID: ${EXECUTOR_GID:?set EXECUTOR_GID in .env}
+    volumes:
+      - ${DATA_DIR}/hermes-data:/opt/data
+      - ${CODE_DIR}:/opt/data/code
+    mem_limit: 2500m
+    depends_on:
+      executor:
+        condition: service_healthy
+        required: false
+
   executor:
+    profiles: ["executor"]
     image: ${EXECUTOR_IMAGE:?set EXECUTOR_IMAGE in .env}
     restart: unless-stopped
     user: "${EXECUTOR_UID:?set EXECUTOR_UID in .env}:${EXECUTOR_GID:?set EXECUTOR_GID in .env}"
     environment:
+      EXECUTOR_APP_WORKERS: ${EXECUTOR_APP_WORKERS:-5}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL}
       EXECUTOR_WEB_BASE_URL: ${EXECUTOR_WEB_BASE_URL}
@@ -15,15 +31,10 @@ services:
       - ${DATA_DIR}/executor-data:/data
     ports:
       - "127.0.0.1:${EXECUTOR_PORT:?set EXECUTOR_PORT in .env}:4788"
-    mem_limit: 1g
+    mem_limit: 640m
     healthcheck:
       test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT??4788)+'/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
       interval: 30s
       timeout: 5s
       start_period: 20s
       retries: 5
-
-  hermes:
-    depends_on:
-      executor:
-        condition: service_healthy

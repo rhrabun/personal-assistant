@@ -56,12 +56,6 @@
         version: main
         force: true
 
-    - name: Resolve loopback placeholder for executor port
-      ansible.builtin.replace:
-        path: "{{ stack_dir }}/docker-compose.yml"
-        regexp: '\[IP_ADDRESS\]'
-        replace: "{{ loopback_ip }}"
-
     - name: Read tailnet DNS name
       ansible.builtin.command: tailscale status --json
       register: tailscale_status

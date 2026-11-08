@@ -30,10 +30,9 @@ make hermes-setup                       # LLM provider + Telegram channel
 Wire hermes to executor's MCP endpoint in hermes config:
 `http://executor:4788/mcp` (compose-internal DNS, loopback-only).
 
-Executor UI via SSH tunnel:
-```
-ssh -L 4788:127.0.0.1:4788 <vps>   # then open http://127.0.0.1:4788
-```
+Executor is reachable on the tailnet only, at the origin the deploy derives from
+`tailscale status` (`http://<host>.<tailnet>.ts.net:4788`). Agents connect to
+`<origin>/mcp` with a personal access token.
 
 ## Backups
 
