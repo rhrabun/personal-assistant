@@ -40,7 +40,7 @@ resume_v2() {
 }
 trap resume_v2 EXIT
 
-# v2 keeps PGlite in a directory, so there is no sqlite dump for it: stop the
+# Executor keeps PGlite in a directory, so there is no sqlite dump for it: stop the
 # container so the restic copy is consistent instead.
 if compose_v2 ps --status running --services 2>/dev/null | grep -qx executor; then
   V2_STOPPED=1

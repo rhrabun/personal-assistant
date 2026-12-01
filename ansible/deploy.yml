@@ -46,7 +46,7 @@
       loop:
         - ""
         - hermes-data
-        - executor-v2-data
+        - executor-data
 
     # Deploy personal-assistant stack
     - name: Clone personal-assistant into stack dir

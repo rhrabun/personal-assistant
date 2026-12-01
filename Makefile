@@ -1,6 +1,6 @@
 # Run `make` to see commands
 
-.PHONY: help up down restart stop start status logs hermes-setup hermes hermes-shell hermes-logs executor-logs executor-v2-logs backup-snapshots backup-check backup-stats backup-now backup-log
+.PHONY: help up down restart stop start status logs hermes-setup hermes hermes-shell hermes-logs executor-logs backup-snapshots backup-check backup-stats backup-now backup-log
 .DEFAULT_GOAL := help
 
 COMPOSE := docker compose
@@ -38,8 +38,6 @@ hermes-logs: ## Follow hermes logs
 ##@ Executor
 executor-logs: ## Follow executor logs
 	$(COMPOSE) logs -f --tail 100 executor
-executor-v2-logs: ## Follow executor v2 logs
-	$(COMPOSE) logs -f --tail 100 executor-v2
 
 ##@ Backup
 backup-snapshots: ## List restic snapshots

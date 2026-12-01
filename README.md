@@ -32,18 +32,12 @@ Wire hermes to executor's MCP endpoint in hermes config:
 Bitwarden Secrets Manager as `EXECUTOR_MCP_TOKEN`.
 
 Executor is reachable on the tailnet only, at the origin the deploy derives from
-`tailscale status` — port 4789, plain HTTP. Agents connect to `<origin>/mcp` with
-a personal access token.
+`tailscale status` — port 4400, plain HTTP. Agents connect to `<origin>/mcp` with
+a personal access token. Its data lives in `data/executor-data`.
 
-The stack runs Executor 2 (apps model, `executor-selfhost:beta`) with its data in
-`data/executor-v2-data` and the container on port 4400. `executor-v2` is the
-only Executor: v1's `executor-selfhost:1.6.11` instance and its `data/executor-data`
-are retired. Re-deploying a v1 stack means restoring that dir and an old image tag.
-
-MCP OAuth (remote MCP apps, provider sign-in) needs a secure callback origin;
-this deployment is plain HTTP on the tailnet, so use token/header auth for those
-apps. Enabling tailnet HTTPS certificates and switching `tailscale serve` to
-`--https` lifts that limit (and makes the origin a secure context).
+MCP OAuth (remote MCP apps, provider sign-in) needs a secure callback origin, so
+on this plain-HTTP origin use token/header auth for those apps. Tailnet HTTPS
+certificates plus `tailscale serve --https` lift that limit.
 
 ## Backups
 

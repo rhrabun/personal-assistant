@@ -30,7 +30,7 @@ services:
       # see the client IP and rate limits every sign-in into one shared bucket.
       EXECUTOR_TRUSTED_PROXIES: "127.0.0.1,::1"
     volumes:
-      - ${DATA_DIR}/executor-v2-data:/app/data
+      - ${DATA_DIR}/executor-data:/app/data
     ports:
       - "127.0.0.1:${EXECUTOR_PORT:?set EXECUTOR_PORT in .env}:${EXECUTOR_PORT:?set EXECUTOR_PORT in .env}"
     mem_limit: 2g
