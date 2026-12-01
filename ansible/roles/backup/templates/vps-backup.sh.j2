@@ -28,6 +28,25 @@ for e in "${EXCLUDE_PATHS[@]}"; do
   [ -n "$e" ] && EXCL+=(--exclude "$e")
 done
 
+STACK="{{ stack_dir }}"
+V2_STOPPED=0
+compose_v2() {
+  docker compose --project-directory "${STACK}" --env-file "${STACK}/.env" "$@"
+}
+resume_v2() {
+  if [ "${V2_STOPPED}" = "1" ]; then
+    compose_v2 start executor-v2 >/dev/null 2>&1 || true
+  fi
+}
+trap resume_v2 EXIT
+
+# v2 keeps PGlite in a directory, so there is no sqlite dump for it: stop the
+# container so the restic copy is consistent instead.
+if compose_v2 ps --status running --services 2>/dev/null | grep -qx executor-v2; then
+  V2_STOPPED=1
+  compose_v2 stop executor-v2
+fi
+
 # Live sqlite files are excluded; snapshot consistent copies of them instead.
 DUMP_DIR="{{ data_dir }}/.dbsnap"
 rm -rf "${DUMP_DIR}"
