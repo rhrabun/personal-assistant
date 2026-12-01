@@ -47,6 +47,7 @@
         - ""
         - hermes-data
         - executor-data
+        - executor-v2-data
 
     # Deploy personal-assistant stack
     - name: Clone personal-assistant into stack dir
@@ -62,13 +63,13 @@
       changed_when: false
       failed_when: false
       check_mode: false
-      when: enable_executor | bool
+      when: (enable_executor | bool) or (enable_executor_v2 | bool)
 
     - name: Fail if tailscale is not running
       ansible.builtin.fail:
         msg: "tailscale is not up; cannot derive the executor origin"
       when:
-        - enable_executor | bool
+        - (enable_executor | bool) or (enable_executor_v2 | bool)
         - tailscale_status.rc != 0
 
     - name: Set executor origin from the tailnet name
@@ -77,6 +78,14 @@
           http://{{ (tailscale_status.stdout | from_json).Self.DNSName | regex_replace('\.$', '') }}:{{ executor_port }}
       when:
         - enable_executor | bool
+        - tailscale_status.stdout | default('') | length > 0
+
+    - name: Set executor v2 origin from the tailnet name
+      ansible.builtin.set_fact:
+        executor_v2_web_base_url: >-
+          http://{{ (tailscale_status.stdout | from_json).Self.DNSName | regex_replace('\.$', '') }}:{{ executor_v2_port }}
+      when:
+        - enable_executor_v2 | bool
         - tailscale_status.stdout | default('') | length > 0
 
     - name: Template .env from vars (chmod 600)
@@ -95,8 +104,8 @@
 
     - name: Expose executor on the tailnet
       ansible.builtin.command:
-        cmd: tailscale serve --bg --http={{ executor_port }} http://{{ loopback_ip }}:{{ executor_port }}
-      when: enable_executor | bool
+        cmd: tailscale serve --bg --http={{ item }} http://{{ loopback_ip }}:{{ item }}
+      loop: "{{ ([executor_port] if enable_executor else []) + ([executor_v2_port] if enable_executor_v2 else []) }}"
       changed_when: false
 
     - name: Show pull/start output
@@ -112,7 +121,8 @@
           - "Post-deploy: configure hermes:"
           - "  docker exec -it hermes hermes setup"
           - "Executor (tailnet only):"
-          - "  {{ executor_web_base_url | default('disabled') }}"
+          - "  v1: {{ executor_web_base_url | default('disabled') }}"
+          - "  v2: {{ executor_v2_web_base_url | default('disabled') }} (first-run setup)"
 
   roles:
     - role: backup

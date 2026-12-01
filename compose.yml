@@ -38,3 +38,22 @@ services:
       timeout: 5s
       start_period: 20s
       retries: 5
+
+  # Executor v2 side by side with v1. Follows the beta channel; data does not
+  # migrate from v1, so accounts and apps are re-added here by hand.
+  # Swap EXECUTOR_PORT/EXECUTOR_V2_PORT and the tailscale serve mapping to cut over.
+  executor-v2:
+    profiles: ["executor-v2"]
+    image: ${EXECUTOR_V2_IMAGE:?set EXECUTOR_V2_IMAGE in .env}
+    restart: unless-stopped
+    init: true
+    pull_policy: always
+    user: "${EXECUTOR_UID:?set EXECUTOR_UID in .env}:${EXECUTOR_GID:?set EXECUTOR_GID in .env}"
+    environment:
+      PORT: ${EXECUTOR_V2_CONTAINER_PORT:-4400}
+      BETTER_AUTH_URL: ${EXECUTOR_V2_WEB_BASE_URL:?set EXECUTOR_V2_WEB_BASE_URL in .env}
+    volumes:
+      - ${DATA_DIR}/executor-v2-data:/app/data
+    ports:
+      - "127.0.0.1:${EXECUTOR_V2_PORT:?set EXECUTOR_V2_PORT in .env}:${EXECUTOR_V2_CONTAINER_PORT:-4400}"
+    mem_limit: 2g

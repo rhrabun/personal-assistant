@@ -31,8 +31,25 @@ Wire hermes to executor's MCP endpoint in hermes config:
 `http://executor:4788/mcp` (compose-internal DNS, loopback-only).
 
 Executor is reachable on the tailnet only, at the origin the deploy derives from
-`tailscale status` (`http://<host>.<tailnet>.ts.net:4788`). Agents connect to
-`<origin>/mcp` with a personal access token.
+`tailscale status`. Agents connect to `<origin>/mcp` with a personal access token.
+
+Two Executor instances run side by side:
+
+| | v1 | v2 |
+| --- | --- | --- |
+| image | `executor-selfhost:1.6.11` | `executor-selfhost:beta` |
+| tailnet port | 4788 | 4789 |
+| container port | 4788 | 4400 |
+| data | `data/executor-data` | `data/executor-v2-data` |
+
+v2 does not migrate v1 data (`/app/data`, apps model, first-run setup UI), so
+accounts and apps are re-added there: open the v2 origin, complete **Set up
+Executor**, add apps, reconnect accounts, mint a new personal access token.
+
+Cut over by swapping the ports in `ansible/vars/defaults.yml`
+(`executor_port: 4789`, `executor_v2_port: 4788`) and re-running the playbook —
+tailscale serve follows the vars, so MCP clients keep the same origin. To drop
+v1 afterwards, set `enable_executor: false`; its data dir stays in place.
 
 ## Backups
 
