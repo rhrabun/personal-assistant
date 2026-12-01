@@ -28,32 +28,22 @@ make hermes-setup                       # LLM provider + Telegram channel
 (`docker exec -it hermes hermes setup`)
 
 Wire hermes to executor's MCP endpoint in hermes config:
-`http://executor:4788/mcp` (compose-internal DNS, loopback-only).
+`http://executor:4400/mcp` (compose-internal DNS). The bearer token comes from
+Bitwarden Secrets Manager as `EXECUTOR_MCP_TOKEN`.
 
 Executor is reachable on the tailnet only, at the origin the deploy derives from
-`tailscale status`. Agents connect to `<origin>/mcp` with a personal access token.
+`tailscale status` — port 4789, plain HTTP. Agents connect to `<origin>/mcp` with
+a personal access token.
 
-Two Executor instances run side by side:
+The stack runs Executor 2 (apps model, `executor-selfhost:beta`) with its data in
+`data/executor-v2-data` and the container on port 4400. `executor-v2` is the
+only Executor: v1's `executor-selfhost:1.6.11` instance and its `data/executor-data`
+are retired. Re-deploying a v1 stack means restoring that dir and an old image tag.
 
-| | v1 | v2 |
-| --- | --- | --- |
-| image | `executor-selfhost:1.6.11` | `executor-selfhost:beta` |
-| tailnet port | 4788 | 4789 |
-| container port | 4788 | 4400 |
-| data | `data/executor-data` | `data/executor-v2-data` |
-
-v2 does not migrate v1 data (`/app/data`, apps model, first-run setup UI), so
-accounts and apps are re-added there: open the v2 origin, complete **Set up
-Executor**, add apps, reconnect accounts, mint a new personal access token.
-
-v2 is served over HTTPS (`tailscale serve --https`) because its OAuth callback
-URL has to be a secure origin for provider and MCP OAuth flows; v1 stays plain
-HTTP on its own port.
-
-Cut over by swapping the ports in `ansible/vars/defaults.yml`
-(`executor_port: 4789`, `executor_v2_port: 4788`) and re-running the playbook —
-tailscale serve follows the vars, so MCP clients keep the same origin. To drop
-v1 afterwards, set `enable_executor: false`; its data dir stays in place.
+MCP OAuth (remote MCP apps, provider sign-in) needs a secure callback origin;
+this deployment is plain HTTP on the tailnet, so use token/header auth for those
+apps. Enabling tailnet HTTPS certificates and switching `tailscale serve` to
+`--https` lifts that limit (and makes the origin a secure context).
 
 ## Backups
 

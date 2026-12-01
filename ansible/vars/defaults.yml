@@ -3,14 +3,10 @@ git_repo: https://github.com/rhrabun/personal-assistant.git
 # R2 endpoint jurisdiction: '' for default, else 'eu'/'us'/'fedramp'.
 r2_jurisdiction: 'eu'
 
-executor_port: 4788
+executor_port: 4789
+executor_container_port: 4400
 loopback_ip: 127.0.0.1
 enable_executor: true
-
-# Executor v2, side by side with v1. Follows the beta channel.
-executor_v2_port: 4789
-executor_v2_container_port: 4400
-enable_executor_v2: true
 
 home_dir: "/home/{{ ansible_user }}"
 base_dir: "{{ home_dir }}/hermes-agent"

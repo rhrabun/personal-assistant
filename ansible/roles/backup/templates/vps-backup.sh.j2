@@ -35,16 +35,16 @@ compose_v2() {
 }
 resume_v2() {
   if [ "${V2_STOPPED}" = "1" ]; then
-    compose_v2 start executor-v2 >/dev/null 2>&1 || true
+    compose_v2 start executor >/dev/null 2>&1 || true
   fi
 }
 trap resume_v2 EXIT
 
 # v2 keeps PGlite in a directory, so there is no sqlite dump for it: stop the
 # container so the restic copy is consistent instead.
-if compose_v2 ps --status running --services 2>/dev/null | grep -qx executor-v2; then
+if compose_v2 ps --status running --services 2>/dev/null | grep -qx executor; then
   V2_STOPPED=1
-  compose_v2 stop executor-v2
+  compose_v2 stop executor
 fi
 
 # Live sqlite files are excluded; snapshot consistent copies of them instead.
