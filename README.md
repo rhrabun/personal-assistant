@@ -46,6 +46,10 @@ v2 does not migrate v1 data (`/app/data`, apps model, first-run setup UI), so
 accounts and apps are re-added there: open the v2 origin, complete **Set up
 Executor**, add apps, reconnect accounts, mint a new personal access token.
 
+v2 is served over HTTPS (`tailscale serve --https`) because its OAuth callback
+URL has to be a secure origin for provider and MCP OAuth flows; v1 stays plain
+HTTP on its own port.
+
 Cut over by swapping the ports in `ansible/vars/defaults.yml`
 (`executor_port: 4789`, `executor_v2_port: 4788`) and re-running the playbook —
 tailscale serve follows the vars, so MCP clients keep the same origin. To drop

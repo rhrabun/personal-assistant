@@ -83,7 +83,7 @@
     - name: Set executor v2 origin from the tailnet name
       ansible.builtin.set_fact:
         executor_v2_web_base_url: >-
-          http://{{ (tailscale_status.stdout | from_json).Self.DNSName | regex_replace('\.$', '') }}:{{ executor_v2_port }}
+          https://{{ (tailscale_status.stdout | from_json).Self.DNSName | regex_replace('\.$', '') }}:{{ executor_v2_port }}
       when:
         - enable_executor_v2 | bool
         - tailscale_status.stdout | default('') | length > 0
@@ -102,10 +102,18 @@
       changed_when: "'Started' in compose.stdout or 'Created' in compose.stdout or compose.rc != 0"
       failed_when: compose.rc != 0
 
-    - name: Expose executor on the tailnet
+    - name: Expose executor v1 on the tailnet
       ansible.builtin.command:
-        cmd: tailscale serve --bg --http={{ item }} http://{{ loopback_ip }}:{{ item }}
-      loop: "{{ ([executor_port] if enable_executor else []) + ([executor_v2_port] if enable_executor_v2 else []) }}"
+        cmd: tailscale serve --bg --http={{ executor_port }} http://{{ loopback_ip }}:{{ executor_port }}
+      when: enable_executor | bool
+      changed_when: false
+
+    # v2 serves HTTPS: its OAuth callback has to be a secure origin, and the
+    # tailnet cert needs no extra DNS. Same port number, so ACLs stay unchanged.
+    - name: Expose executor v2 on the tailnet
+      ansible.builtin.command:
+        cmd: tailscale serve --bg --https={{ executor_v2_port }} http://{{ loopback_ip }}:{{ executor_v2_port }}
+      when: enable_executor_v2 | bool
       changed_when: false
 
     - name: Show pull/start output
