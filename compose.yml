@@ -19,22 +19,18 @@ services:
     profiles: ["executor"]
     image: ${EXECUTOR_IMAGE:?set EXECUTOR_IMAGE in .env}
     restart: unless-stopped
+    init: true
+    pull_policy: always
     user: "${EXECUTOR_UID:?set EXECUTOR_UID in .env}:${EXECUTOR_GID:?set EXECUTOR_GID in .env}"
     environment:
-      EXECUTOR_APP_WORKERS: ${EXECUTOR_APP_WORKERS:-5}
-      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
-      BETTER_AUTH_URL: ${BETTER_AUTH_URL}
-      EXECUTOR_WEB_BASE_URL: ${EXECUTOR_WEB_BASE_URL}
-      EXECUTOR_BOOTSTRAP_ADMIN_EMAIL: ${EXECUTOR_BOOTSTRAP_ADMIN_EMAIL}
-      EXECUTOR_BOOTSTRAP_ADMIN_PASSWORD: ${EXECUTOR_BOOTSTRAP_ADMIN_PASSWORD}
+      PORT: ${EXECUTOR_PORT:?set EXECUTOR_PORT in .env}
+      BETTER_AUTH_URL: ${EXECUTOR_WEB_BASE_URL:?set EXECUTOR_WEB_BASE_URL in .env}
+      EXECUTOR_DISABLE_ANALYTICS: "1"
+      # tailscale serve connects from loopback; without this Better Auth cannot
+      # see the client IP and rate limits every sign-in into one shared bucket.
+      EXECUTOR_TRUSTED_PROXIES: "127.0.0.1,::1"
     volumes:
-      - ${DATA_DIR}/executor-data:/data
+      - ${DATA_DIR}/executor-data:/app/data
     ports:
-      - "127.0.0.1:${EXECUTOR_PORT:?set EXECUTOR_PORT in .env}:4788"
-    mem_limit: 640m
-    healthcheck:
-      test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT??4788)+'/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
-      interval: 30s
-      timeout: 5s
-      start_period: 20s
-      retries: 5
+      - "127.0.0.1:${EXECUTOR_PORT:?set EXECUTOR_PORT in .env}:${EXECUTOR_PORT:?set EXECUTOR_PORT in .env}"
+    mem_limit: 2g

@@ -28,11 +28,16 @@ make hermes-setup                       # LLM provider + Telegram channel
 (`docker exec -it hermes hermes setup`)
 
 Wire hermes to executor's MCP endpoint in hermes config:
-`http://executor:4788/mcp` (compose-internal DNS, loopback-only).
+`http://executor:4400/mcp` (compose-internal DNS). The bearer token comes from
+Bitwarden Secrets Manager as `EXECUTOR_MCP_TOKEN`.
 
 Executor is reachable on the tailnet only, at the origin the deploy derives from
-`tailscale status` (`http://<host>.<tailnet>.ts.net:4788`). Agents connect to
-`<origin>/mcp` with a personal access token.
+`tailscale status` — port 4400, plain HTTP. Agents connect to `<origin>/mcp` with
+a personal access token. Its data lives in `data/executor-data`.
+
+MCP OAuth (remote MCP apps, provider sign-in) needs a secure callback origin, so
+on this plain-HTTP origin use token/header auth for those apps. Tailnet HTTPS
+certificates plus `tailscale serve --https` lift that limit.
 
 ## Backups
 
