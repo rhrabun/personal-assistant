@@ -53,6 +53,9 @@ services:
       PORT: ${EXECUTOR_V2_CONTAINER_PORT:-4400}
       BETTER_AUTH_URL: ${EXECUTOR_V2_WEB_BASE_URL:?set EXECUTOR_V2_WEB_BASE_URL in .env}
       EXECUTOR_DISABLE_ANALYTICS: "1"
+      # tailscale serve connects from loopback; without this Better Auth cannot
+      # see the client IP and rate limits every sign-in into one shared bucket.
+      EXECUTOR_TRUSTED_PROXIES: "127.0.0.1,::1"
     volumes:
       - ${DATA_DIR}/executor-v2-data:/app/data
     ports:
