@@ -23,7 +23,7 @@ services:
     pull_policy: always
     user: "${EXECUTOR_UID:?set EXECUTOR_UID in .env}:${EXECUTOR_GID:?set EXECUTOR_GID in .env}"
     environment:
-      PORT: ${EXECUTOR_CONTAINER_PORT:-4400}
+      PORT: ${EXECUTOR_PORT:?set EXECUTOR_PORT in .env}
       BETTER_AUTH_URL: ${EXECUTOR_WEB_BASE_URL:?set EXECUTOR_WEB_BASE_URL in .env}
       EXECUTOR_DISABLE_ANALYTICS: "1"
       # tailscale serve connects from loopback; without this Better Auth cannot
@@ -32,5 +32,5 @@ services:
     volumes:
       - ${DATA_DIR}/executor-v2-data:/app/data
     ports:
-      - "127.0.0.1:${EXECUTOR_PORT:?set EXECUTOR_PORT in .env}:${EXECUTOR_CONTAINER_PORT:-4400}"
+      - "127.0.0.1:${EXECUTOR_PORT:?set EXECUTOR_PORT in .env}:${EXECUTOR_PORT:?set EXECUTOR_PORT in .env}"
     mem_limit: 2g
