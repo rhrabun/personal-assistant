@@ -9,7 +9,9 @@ services:
     volumes:
       - ${DATA_DIR}/hermes-data:/opt/data
       - ${CODE_DIR}:/opt/data/code
-    mem_limit: 2500m
+    mem_limit: 2g
+    security_opt:
+      - no-new-privileges:true
     depends_on:
       executor:
         condition: service_healthy
@@ -33,4 +35,6 @@ services:
       - ${DATA_DIR}/executor-data:/app/data
     ports:
       - "127.0.0.1:${EXECUTOR_PORT:?set EXECUTOR_PORT in .env}:${EXECUTOR_PORT:?set EXECUTOR_PORT in .env}"
-    mem_limit: 2g
+    mem_limit: 1g
+    security_opt:
+      - no-new-privileges:true
