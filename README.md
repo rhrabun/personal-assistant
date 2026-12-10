@@ -27,23 +27,24 @@ make hermes-setup                       # LLM provider + Telegram channel
 
 (`docker exec -it hermes hermes setup`)
 
-Wire hermes to executor's MCP endpoint in hermes config:
-`http://executor:4400/mcp` (compose-internal DNS). The bearer token comes from
-Bitwarden Secrets Manager as `EXECUTOR_MCP_TOKEN`.
+Wire hermes to executor's MCP endpoint:
+`https://<tailnet-dns-name>:8443/mcp?elicitation_mode=browser`. Authenticate
+with `hermes mcp login executor --flow device`, and choose **In your browser**
+on the consent page. Approvals then return an Executor link instead of being
+handled by the agent.
 
-Executor is reachable on the tailnet only, at the origin the deploy derives from
-`tailscale status` — port 4400, plain HTTP. Agents connect to `<origin>/mcp` with
-a personal access token. Its data lives in `data/executor-data`.
-
-MCP OAuth (remote MCP apps, provider sign-in) needs a secure callback origin, so
-on this plain-HTTP origin use token/header auth for those apps. Tailnet HTTPS
-certificates plus `tailscale serve --https` lift that limit.
+Executor is reachable on the tailnet only, at the HTTPS origin the deploy derives
+from `tailscale status` — port 8443. Agents connect to `<origin>/mcp` with OAuth
+(recommended) or a personal access token. A PAT defaults to automatic approvals;
+add `?elicitation_mode=browser` to its URL. Its data lives in
+`data/executor-data`.
 
 ## Remote access (tailnet only)
 
-The Webapp is served at `http://<tailnet-dns-name>:9120` via `tailscale serve`.
-Sign-in uses the `HERMES_DASHBOARD_BASIC_AUTH_{USERNAME,PASSWORD,SECRET}` secrets
-from Bitwarden Secrets Manager. `make hermes-webapp-status` shows the listener.
+The Webapp is served at `https://<tailnet-dns-name>` via `tailscale serve`, with
+the HTTPS certificate issued by Tailscale. Sign-in uses the
+`HERMES_DASHBOARD_BASIC_AUTH_{USERNAME,PASSWORD,SECRET}` secrets from the
+secret manager. `make hermes-webapp-status` shows the listener.
 
 ## Backups
 
