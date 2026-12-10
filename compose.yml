@@ -3,11 +3,12 @@ services:
     image: nousresearch/hermes-agent:latest
     command: gateway run
     restart: unless-stopped
+    # Host networking lets OAuth reach the public HTTPS origin; the Webapp binds
+    # host loopback and tailscale serve proxies to it.
+    network_mode: host
     environment:
       HERMES_UID: ${EXECUTOR_UID:?set EXECUTOR_UID in .env}
       HERMES_GID: ${EXECUTOR_GID:?set EXECUTOR_GID in .env}
-    ports:
-      - "127.0.0.1:${HERMES_WEBAPP_PORT:?set HERMES_WEBAPP_PORT in .env}:${HERMES_WEBAPP_PORT:?set HERMES_WEBAPP_PORT in .env}"
     volumes:
       - ${DATA_DIR}/hermes-data:/opt/data
       - ${CODE_DIR}:/opt/data/code
@@ -30,6 +31,9 @@ services:
       PORT: ${EXECUTOR_PORT:?set EXECUTOR_PORT in .env}
       BETTER_AUTH_URL: ${EXECUTOR_WEB_BASE_URL:?set EXECUTOR_WEB_BASE_URL in .env}
       EXECUTOR_DISABLE_ANALYTICS: "1"
+      # The built-in Executor app loads its skills/OpenAPI from this same
+      # process; app fetches to private addresses are blocked by default.
+      EXECUTOR_APPS_ALLOW_PRIVATE_FETCH: "true"
       # tailscale serve connects from loopback; without this Better Auth cannot
       # see the client IP and rate limits every sign-in into one shared bucket.
       EXECUTOR_TRUSTED_PROXIES: "127.0.0.1,::1"
