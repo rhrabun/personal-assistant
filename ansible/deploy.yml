@@ -62,22 +62,36 @@
       changed_when: false
       failed_when: false
       check_mode: false
-      when: enable_executor | bool
+      when: (enable_executor | bool) or (enable_hermes_webapp | bool)
 
     - name: Fail if tailscale is not running
       ansible.builtin.fail:
-        msg: "tailscale is not up; cannot derive the executor origin"
+        msg: "tailscale is not up; cannot derive the tailnet origin"
       when:
-        - enable_executor | bool
+        - (enable_executor | bool) or (enable_hermes_webapp | bool)
         - tailscale_status.rc != 0
+
+    - name: Set tailnet DNS name
+      ansible.builtin.set_fact:
+        tailnet_dns_name: >-
+          {{ (tailscale_status.stdout | from_json).Self.DNSName | regex_replace('\.$', '') }}
+      when:
+        - (enable_executor | bool) or (enable_hermes_webapp | bool)
+        - tailscale_status.stdout | default('') | length > 0
 
     - name: Set executor origin from the tailnet name
       ansible.builtin.set_fact:
-        executor_web_base_url: >-
-          http://{{ (tailscale_status.stdout | from_json).Self.DNSName | regex_replace('\.$', '') }}:{{ executor_port }}
+        executor_web_base_url: "http://{{ tailnet_dns_name }}:{{ executor_port }}"
       when:
         - enable_executor | bool
-        - tailscale_status.stdout | default('') | length > 0
+        - tailnet_dns_name is defined
+
+    - name: Set hermes webapp URL from the tailnet name
+      ansible.builtin.set_fact:
+        hermes_webapp_url: "http://{{ tailnet_dns_name }}:{{ hermes_webapp_port }}"
+      when:
+        - enable_hermes_webapp | bool
+        - tailnet_dns_name is defined
 
     - name: Template .env from vars (chmod 600)
       ansible.builtin.template:
@@ -92,6 +106,42 @@
       register: compose
       changed_when: "'Started' in compose.stdout or 'Created' in compose.stdout or compose.rc != 0"
       failed_when: compose.rc != 0
+
+    - name: Configure hermes webapp
+      ansible.builtin.shell:
+        cmd: |
+          set -eu
+          changed=0
+          set_kv() {
+            cur=$(docker compose exec -T hermes hermes config get "$1" 2>/dev/null | tr -d '\r' | tr '[:upper:]' '[:lower:]' || true)
+            want=$(printf '%s' "$2" | tr '[:upper:]' '[:lower:]')
+            if [ "$cur" != "$want" ]; then
+              docker compose exec -T hermes hermes config set "$1" "$2" >/dev/null
+              changed=1
+            fi
+          }
+          set_kv webapp.enabled true
+          set_kv webapp.host 0.0.0.0
+          set_kv webapp.port {{ hermes_webapp_port }}
+          set_kv webapp.public_url {{ hermes_webapp_url }}
+          if [ "$changed" -eq 1 ]; then
+            docker compose exec -T hermes hermes gateway restart >/dev/null
+            echo CHANGED
+          else
+            echo UNCHANGED
+          fi
+        chdir: "{{ stack_dir }}"
+      register: hermes_webapp_config
+      changed_when: "'CHANGED' in hermes_webapp_config.stdout"
+      when:
+        - enable_hermes_webapp | bool
+        - hermes_webapp_url is defined
+
+    - name: Expose hermes webapp on the tailnet
+      ansible.builtin.command:
+        cmd: tailscale serve --bg --http={{ hermes_webapp_port }} http://{{ loopback_ip }}:{{ hermes_webapp_port }}
+      when: enable_hermes_webapp | bool
+      changed_when: false
 
     - name: Expose executor on the tailnet
       ansible.builtin.command:
@@ -111,6 +161,8 @@
           - "  docker ps"
           - "Post-deploy: configure hermes:"
           - "  docker exec -it hermes hermes setup"
+          - "Hermes webapp (tailnet only):"
+          - "  {{ hermes_webapp_url | default('disabled') }}"
           - "Executor (tailnet only):"
           - "  {{ executor_web_base_url | default('disabled') }}"
 

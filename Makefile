@@ -1,6 +1,6 @@
 # Run `make` to see commands
 
-.PHONY: help up down restart stop start status logs hermes-setup hermes hermes-shell hermes-logs executor-logs backup-snapshots backup-check backup-stats backup-now backup-log
+.PHONY: help up down restart stop start status logs hermes-setup hermes hermes-shell hermes-logs hermes-webapp-status executor-logs backup-snapshots backup-check backup-stats backup-now backup-log
 .DEFAULT_GOAL := help
 
 COMPOSE := docker compose
@@ -34,6 +34,8 @@ hermes-shell: ## Shell into hermes container
 	$(COMPOSE) exec -it hermes bash
 hermes-logs: ## Follow hermes logs
 	$(COMPOSE) logs -f --tail 100 hermes
+hermes-webapp-status: ## Show hermes webapp listener status
+	$(COMPOSE) exec -T hermes hermes webapp --status
 
 ##@ Executor
 executor-logs: ## Follow executor logs

@@ -6,6 +6,8 @@ services:
     environment:
       HERMES_UID: ${EXECUTOR_UID:?set EXECUTOR_UID in .env}
       HERMES_GID: ${EXECUTOR_GID:?set EXECUTOR_GID in .env}
+    ports:
+      - "127.0.0.1:${HERMES_WEBAPP_PORT:?set HERMES_WEBAPP_PORT in .env}:${HERMES_WEBAPP_PORT:?set HERMES_WEBAPP_PORT in .env}"
     volumes:
       - ${DATA_DIR}/hermes-data:/opt/data
       - ${CODE_DIR}:/opt/data/code

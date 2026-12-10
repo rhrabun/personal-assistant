@@ -4,8 +4,10 @@ git_repo: https://github.com/rhrabun/personal-assistant.git
 r2_jurisdiction: 'eu'
 
 executor_port: 4400
+hermes_webapp_port: 9120
 loopback_ip: 127.0.0.1
 enable_executor: true
+enable_hermes_webapp: true
 
 home_dir: "/home/{{ ansible_user }}"
 base_dir: "{{ home_dir }}/hermes-agent"
