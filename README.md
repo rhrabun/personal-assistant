@@ -39,6 +39,12 @@ MCP OAuth (remote MCP apps, provider sign-in) needs a secure callback origin, so
 on this plain-HTTP origin use token/header auth for those apps. Tailnet HTTPS
 certificates plus `tailscale serve --https` lift that limit.
 
+## Remote access (tailnet only)
+
+The Webapp is served at `http://<tailnet-dns-name>:9120` via `tailscale serve`.
+Sign-in uses the `HERMES_DASHBOARD_BASIC_AUTH_{USERNAME,PASSWORD,SECRET}` secrets
+from Bitwarden Secrets Manager. `make hermes-webapp-status` shows the listener.
+
 ## Backups
 
 `restic` snapshots the data dir to a Cloudflare R2 bucket.
