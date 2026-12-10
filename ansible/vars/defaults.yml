@@ -4,7 +4,9 @@ git_repo: https://github.com/rhrabun/personal-assistant.git
 r2_jurisdiction: 'eu'
 
 executor_port: 4400
+executor_web_port: 8443
 hermes_webapp_port: 9120
+hermes_webapp_https_port: 443
 loopback_ip: 127.0.0.1
 enable_executor: true
 enable_hermes_webapp: true

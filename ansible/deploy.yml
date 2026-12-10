@@ -81,14 +81,14 @@
 
     - name: Set executor origin from the tailnet name
       ansible.builtin.set_fact:
-        executor_web_base_url: "http://{{ tailnet_dns_name }}:{{ executor_port }}"
+        executor_web_base_url: "https://{{ tailnet_dns_name }}:{{ executor_web_port }}"
       when:
         - enable_executor | bool
         - tailnet_dns_name is defined
 
     - name: Set hermes webapp URL from the tailnet name
       ansible.builtin.set_fact:
-        hermes_webapp_url: "http://{{ tailnet_dns_name }}:{{ hermes_webapp_port }}"
+        hermes_webapp_url: "https://{{ tailnet_dns_name }}"
       when:
         - enable_hermes_webapp | bool
         - tailnet_dns_name is defined
@@ -121,7 +121,7 @@
             fi
           }
           set_kv webapp.enabled true
-          set_kv webapp.host 0.0.0.0
+          set_kv webapp.host 127.0.0.1
           set_kv webapp.port {{ hermes_webapp_port }}
           set_kv webapp.public_url {{ hermes_webapp_url }}
           if [ "$changed" -eq 1 ]; then
@@ -137,15 +137,20 @@
         - enable_hermes_webapp | bool
         - hermes_webapp_url is defined
 
+    - name: Drop plain-HTTP tailscale serve config
+      ansible.builtin.command: tailscale serve reset
+      when: (enable_executor | bool) or (enable_hermes_webapp | bool)
+      changed_when: false
+
     - name: Expose hermes webapp on the tailnet
       ansible.builtin.command:
-        cmd: tailscale serve --bg --http={{ hermes_webapp_port }} http://{{ loopback_ip }}:{{ hermes_webapp_port }}
+        cmd: tailscale serve --bg --yes --https={{ hermes_webapp_https_port }} http://{{ loopback_ip }}:{{ hermes_webapp_port }}
       when: enable_hermes_webapp | bool
       changed_when: false
 
     - name: Expose executor on the tailnet
       ansible.builtin.command:
-        cmd: tailscale serve --bg --http={{ executor_port }} http://{{ loopback_ip }}:{{ executor_port }}
+        cmd: tailscale serve --bg --yes --https={{ executor_web_port }} http://{{ loopback_ip }}:{{ executor_port }}
       when: enable_executor | bool
       changed_when: false
 
